@@ -1,0 +1,13 @@
+node_modules/
+.cache/
+dist/
+android/.gradle/
+android/.cxx/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+*.p12
+*.map
+.env*

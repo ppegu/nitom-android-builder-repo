@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Twin Flags mark (design/brand/src/logo.js, "twin"), drawn in its 120 x 120 box at 112dp, the size of the
+     splash screen (design/html/screens/auth-splash.html). Colour: the text role (nitom_mark). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Upright eighth note: stem, tilted head, flag. -->
+    <path android:fillColor="@color/nitom_mark" android:pathData="M30,18h10v79h-10z" />
+    <group android:pivotX="27.87" android:pivotY="97" android:rotation="-24">
+        <path android:fillColor="@color/nitom_mark" android:pathData="M15.27,97a12.6,9.4 0 1,0 25.2,0a12.6,9.4 0 1,0 -25.2,0z" />
+    </group>
+    <path android:fillColor="@color/nitom_mark" android:pathData="M30,18Q52.2,39.74 65,67.2Q55.06,54.54 40,45L40,18Z" />
+    <!-- The same note turned 180 degrees about (60, 59). -->
+    <group android:pivotX="60" android:pivotY="59" android:rotation="180">
+        <path android:fillColor="@color/nitom_mark" android:pathData="M30,18h10v79h-10z" />
+        <group android:pivotX="27.87" android:pivotY="97" android:rotation="-24">
+            <path android:fillColor="@color/nitom_mark" android:pathData="M15.27,97a12.6,9.4 0 1,0 25.2,0a12.6,9.4 0 1,0 -25.2,0z" />
+        </group>
+        <path android:fillColor="@color/nitom_mark" android:pathData="M30,18Q52.2,39.74 65,67.2Q55.06,54.54 40,45L40,18Z" />
+    </group>
+</vector>

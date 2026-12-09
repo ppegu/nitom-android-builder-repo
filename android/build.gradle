@@ -1,0 +1,47 @@
+buildscript {
+    ext {
+        buildToolsVersion = "36.0.0"
+        minSdkVersion = 24
+        // Compile against API 37, the newest platform installed on this machine (platforms 34, 35 and 37 are
+        // installed; 36 is not, and Gradle must not download SDK packages, see gradle.properties). React Native
+        // Navigation needs 36 or later; Reanimated and worklets default to 37. Libraries read this number;
+        // the block at the end of this file turns it into the name the Android Gradle plugin can find.
+        compileSdkVersion = 37
+        targetSdkVersion = 36
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.1.20"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+// The installed API 37 platform describes itself as API level "37.0" (newer SDK package format, with minor API
+// levels). The Android Gradle plugin that React Native 0.85 uses (8.12) cannot read that format and falls back to
+// the package's source.properties, which names the platform "android-37.0"; a plain compileSdk 37 looks for
+// "android-37" and fails ("Failed to find target with hash string 'android-37'"). So every Android module (the app
+// and each native library) compiles against "android-37.0". It runs after each module's own build file, which
+// sets compileSdkVersion from the number above. Remove this block once the Android Gradle plugin reads the new
+// format (version 9 or later, with a React Native version that supports it).
+// The same block sets the build tools: a library that does not choose them gets the plugin's default (35.0.0),
+// which is not installed here (34, 36 and 37 are), so every module uses buildToolsVersion from above.
+def nitomCompileSdk = "android-${rootProject.ext.compileSdkVersion}.0"
+subprojects { sub ->
+    sub.afterEvaluate {
+        def android = sub.extensions.findByName("android")
+        if (android != null) {
+            android.compileSdkVersion(nitomCompileSdk)
+            android.buildToolsVersion = rootProject.ext.buildToolsVersion
+        }
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+apply from: rootProject.file("prebuilt-root.gradle")

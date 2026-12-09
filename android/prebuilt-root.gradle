@@ -1,0 +1,13 @@
+// A single Gradle project executes at a time; Ninja has explicit per-target compile/link limits too.
+subprojects { sub ->
+    sub.afterEvaluate {
+        def android = sub.extensions.findByName("android")
+        if (android != null) {
+            android.defaultConfig.externalNativeBuild.cmake.arguments.addAll([
+                "-DCMAKE_JOB_POOLS=nitom_compile=2;nitom_link=1",
+                "-DCMAKE_JOB_POOL_COMPILE=nitom_compile",
+                "-DCMAKE_JOB_POOL_LINK=nitom_link"
+            ])
+        }
+    }
+}

@@ -1,0 +1,26 @@
+// Applied only to the exported native host; no private app JavaScript or TS specs exist here.
+if (System.getenv("NITOM_PREBUILT_ANDROID") != "1") {
+    throw new GradleException("Use the manual cloud build workflow with NITOM_PREBUILT_ANDROID=1")
+}
+react {
+    // Skip the app's Metro task for every variant. Release embeds the already compiled Hermes asset below.
+    debuggableVariants = ["debug", "debugOptimized", "release"]
+}
+android {
+    sourceSets {
+        main.java.srcDir(layout.buildDirectory.dir("generated/source/codegen/java"))
+        release {
+            assets.srcDir(rootProject.file("prebuilt/assets"))
+            res.srcDir(rootProject.file("prebuilt/res"))
+        }
+    }
+    // Signing happens in a separate final SDK step; Gradle and npm never receive the test-key secrets.
+    buildTypes.release.signingConfig = null
+}
+tasks.configureEach { task ->
+    // App interfaces are copied into the standard generated directory before Gradle starts.
+    // Library/dependency codegen tasks in other projects remain enabled.
+    if (task.name in ["generateCodegenSchemaFromJavaScript", "generateCodegenArtifactsFromSchema"]) {
+        task.onlyIf { false }
+    }
+}

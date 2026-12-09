@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window background: the ground colour with the Twin Flags mark (112dp) in the centre. It shows from the moment
+     the app starts until the first React Native screen (AuthSplash, the same picture) is drawn, so the hand-off does
+     not jump. On Android 12+ the system splash screen (values-v31/styles.xml) comes first. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/nitom_ground" />
+    <item
+        android:width="112dp"
+        android:height="112dp"
+        android:drawable="@drawable/splash_mark"
+        android:gravity="center" />
+</layer-list>

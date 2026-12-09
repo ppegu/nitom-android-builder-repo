@@ -1,0 +1,91 @@
+name: Build Android test app
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Public API URL ending in /v1 (empty builds show a configuration error)
+        required: false
+        default: https://nitom-staging-api.pranpegu997.workers.dev/v1
+        type: string
+      google_web_client_id:
+        description: Public Google Web/server-audience OAuth client ID
+        required: false
+        default: 501035610963-cuucc1crtgrbk90rhq7a0hn3m7emh1gd.apps.googleusercontent.com
+        type: string
+      sign_test_apk:
+        description: Sign with the encrypted test-only key registered for Android OAuth
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-builder-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NITOM_PREBUILT_ANDROID: "1"
+      NITOM_API_BASE_URL: ${{ inputs.api_base_url }}
+      NITOM_GOOGLE_WEB_CLIENT_ID: ${{ inputs.google_web_client_id }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: 22.22.2
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17.0.21.1+2
+      - name: Audit clean exported inputs
+        run: node tools/run.mjs node scripts/check-export.mjs .
+      - name: Install locked public dependencies
+        run: node tools/run.mjs npm ci
+      - name: Install pinned Android toolchain in runner cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          bootstrap_manager="$(command -v sdkmanager)"
+          sdk_root="$GITHUB_WORKSPACE/.cache/android-sdk"
+          set +o pipefail
+          yes | node tools/run.mjs "$bootstrap_manager" --sdk_root="$sdk_root" --licenses >/dev/null
+          set -o pipefail
+          node tools/run.mjs "$bootstrap_manager" --sdk_root="$sdk_root" 'cmdline-tools;24.0'
+          manager="$sdk_root/cmdline-tools/24.0/bin/sdkmanager"
+          set +o pipefail
+          yes | node tools/run.mjs "$manager" --sdk_root="$sdk_root" --licenses >/dev/null
+          set -o pipefail
+          node tools/run.mjs "$manager" --sdk_root="$sdk_root" 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - name: Run native tests and build unsigned standalone Release
+        run: node tools/run.mjs node scripts/build-android.mjs
+      - name: Sign and inspect test APK
+        if: inputs.sign_test_apk
+        env:
+          NITOM_ANDROID_TEST_KEYSTORE_BASE64: ${{ secrets.NITOM_ANDROID_TEST_KEYSTORE_BASE64 }}
+          NITOM_ANDROID_TEST_KEYSTORE_PASSWORD: ${{ secrets.NITOM_ANDROID_TEST_KEYSTORE_PASSWORD }}
+          NITOM_ANDROID_TEST_KEY_ALIAS: ${{ secrets.NITOM_ANDROID_TEST_KEY_ALIAS }}
+          NITOM_ANDROID_TEST_KEY_PASSWORD: ${{ secrets.NITOM_ANDROID_TEST_KEY_PASSWORD }}
+        run: node tools/run.mjs node scripts/sign-test-apk.mjs
+      - name: Upload inspected app and metadata
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Nitom-android-${{ github.run_number }}
+          path: |
+            dist/*.apk
+            dist/build-info.json
+            dist/apk-verification.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove ephemeral signing material
+        if: always()
+        run: |
+          node tools/run.mjs node -e "const fs=require('node:fs'); for(const entry of fs.readdirSync('.cache')) if(entry.startsWith('test-signing-')) fs.rmSync('.cache/'+entry,{recursive:true,force:true});"

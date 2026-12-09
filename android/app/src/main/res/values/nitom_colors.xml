@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED from design/tokens.json (color.light) by tools/build-app-tokens.mjs. Do not edit by hand. -->
+<resources>
+    <!-- ground role: launch screen background -->
+    <color name="nitom_ground">#FFFFFF</color>
+    <!-- text role: the Twin Flags mark on the launch screen -->
+    <color name="nitom_mark">#0A0A0B</color>
+</resources>
