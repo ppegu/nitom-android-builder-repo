@@ -8,7 +8,7 @@
   "bundleFormat": "hermes-bytecode",
   "reactNative": "0.85.3",
   "sha256": {
-    ".gitattributes": "d5964e3f9d7835135de6ad46a697d588ce8bd50d0bb8f831b6a79577e596f4f9",
+    ".gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
     ".github/workflows/build-android.yml": "412ed52c7571a398f555fb5df3abe525705eb7b3dd544987e4a4a0989e2c51b4",
     ".gitignore": "9ab95da3640e9e8b7ea362ff9fbf8137cf568bafe76bae6917478412bd85923e",
     ".npmrc": "68069ad4ecabf565f5052da1395bfe2bfea4a81a05807735ddf060ff9efcb6cc",
@@ -93,5 +93,6 @@
     "scripts/sign-test-apk.mjs": "b7f64b9bdd1b12bed883eae10bb86d6dbfef0d396163d5ce48a155c753546d26",
     "scripts/verify-apk.py": "e96228091e7318133aed6feea8da21ae8e328ca571cc4921226af3f4c0a178af",
     "tools/run.mjs": "1c2ae6799262eec6ec325f16d96fbb503a0ffed9bc51940606f429a56cb9a6ed"
-  }
+  },
+  "buildToolsRefreshedAt": "2026-12-09T05:55:37.721Z"
 }

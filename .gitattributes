@@ -1,11 +1,1 @@
-* text=auto
-*.mjs text eol=lf
-*.gradle text eol=lf
-*.properties text eol=lf
-*.yml text eol=lf
-*.py text eol=lf
-gradlew text eol=lf
-*.jar binary
-*.bundle binary
-*.png binary
-*.ttf binary
+* -text
