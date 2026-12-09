@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "builtAt": "2026-12-09T05:54:09.538Z",
+  "builtAt": "2026-12-09T05:56:28.568Z",
   "platform": "android",
   "applicationId": "app.nitom.mobile",
   "dev": false,
@@ -84,15 +84,25 @@
     "native-specs/generated/jni/CMakeLists.txt": "7ac2bc07db3c5cbf428471bcb83d60bfb559b1b7244b8a1188fc6f2ff3dc5204",
     "native-specs/generated/jni/NitomSpec-generated.cpp": "62098d69ce8c2fb189d16d9c2dbc34ae73d442f1c8c351606db51e70f748ae11",
     "native-specs/generated/jni/NitomSpec.h": "aa28fec7eb25cb8d9764125459ee4d989f3e81794230bb7496aca9e1e1fb1b34",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/ComponentDescriptors.cpp": "c61d936e1be4fb0fb445b7cb1b3b4bbe0270ca64bd6c7ada55921f3ad9b16d36",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/ComponentDescriptors.h": "a9dc0e041d32dd6f6b7a7f2c6a5b49a4fb43206e3bb888e0baa5ee677b5530b3",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/EventEmitters.cpp": "c21efecd208897c1e4d1a3ba9db8cb41416cf57babcc5a46556bce16527bb5eb",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/EventEmitters.h": "d4fd6381062195d7e3fbc8fe235421c1d4be315eded8d77185a613f4ffd10f2e",
     "native-specs/generated/jni/react/renderer/components/NitomSpec/NitomSpecJSI.h": "10d4eb6610a4b3b65672b0151f4673f7a3fbdf7422cfe60fe580bccd5c5739aa",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/Props.cpp": "3f5f5a46184e37f938aa71bf613d4d364d51f7de9b9b8ac9039cfddcbfcc0f2a",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/Props.h": "c22d42a0339e26e90984c4ee3085413b9bbd381b65c96c23817d45ea3f387212",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/ShadowNodes.cpp": "abe9849d4dad23ed90ce33d119469bc14340b2a5d268511dd9a9f5d92033f88c",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/ShadowNodes.h": "e93029350277914e1c7d9e2ce9d00eb48bff1b3822b15927c4c91b98d68cb3a9",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/States.cpp": "48797329cde4210e723d98b43b1f6e53799198d498ecddc7c5804de835b6dcad",
+    "native-specs/generated/jni/react/renderer/components/NitomSpec/States.h": "8a89d856a12d382f70d76e556e28651c292b013cc416088a321269bf6a3cfde2",
     "package-lock.json": "1d8322d3e854fda31b30dcb397e3c19118685e204b0881356b60176c73ed2e90",
     "package.json": "abbcb90a9c8ba368b48416a000eeb4fa4f7b8ce9d177a913bcf6cd37f626f8b5",
     "scripts/build-android.mjs": "4b4e6a9d20e6c5527fc1e409f953f3d1ac8a1e3fbfbb4263b9991a0832e1012d",
-    "scripts/check-export.mjs": "f58c3616844762466a77e95da06ca820177a6cfd266b6c8bda7910b4e99ea069",
+    "scripts/check-export.mjs": "58ccd290255f9d61710505536a492e6b8268ed80ec8891ea4361dab3498c7f8a",
     "scripts/public-config.mjs": "904f4277a7f3350a17cbec4ca0455f6f6f67c1f9038874cbbc027315dc1b6549",
     "scripts/sign-test-apk.mjs": "b7f64b9bdd1b12bed883eae10bb86d6dbfef0d396163d5ce48a155c753546d26",
     "scripts/verify-apk.py": "e96228091e7318133aed6feea8da21ae8e328ca571cc4921226af3f4c0a178af",
     "tools/run.mjs": "1c2ae6799262eec6ec325f16d96fbb503a0ffed9bc51940606f429a56cb9a6ed"
   },
-  "buildToolsRefreshedAt": "2026-12-09T05:55:37.721Z"
+  "buildToolsRefreshedAt": "2026-12-09T05:57:26.331Z"
 }

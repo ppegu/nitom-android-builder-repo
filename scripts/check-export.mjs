@@ -122,6 +122,7 @@ export function auditExport(root, { checkManifest = true } = {}) {
     'native-specs/generated/java/app/nitom/mobile/specs/NativePlaybackSpec.java',
     'native-specs/generated/jni/CMakeLists.txt',
     'native-specs/generated/jni/NitomSpec-generated.cpp',
+    'native-specs/generated/jni/react/renderer/components/NitomSpec/ComponentDescriptors.h',
     'android/app/src/main/java/app/nitom/mobile/MainApplication.kt',
     'android/app/src/test/java/app/nitom/mobile/playback/PlaybackPolicyTest.kt',
     'android/app/src/test/java/app/nitom/mobile/playback/PlaybackPreloadPolicyTest.kt',
