@@ -1,4 +1,5 @@
 name: Build Android test app
+# Manual builds consume audited precompiled inputs on the master branch.
 
 on:
   workflow_dispatch:
