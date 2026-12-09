@@ -42,6 +42,6 @@ subprojects { sub ->
     }
 }
 
-apply plugin: "com.facebook.react.rootproject"
-
 apply from: rootProject.file("prebuilt-root.gradle")
+
+apply plugin: "com.facebook.react.rootproject"

@@ -68,7 +68,7 @@
     "android/app/src/test/java/app/nitom/mobile/playback/PlaybackPolicyTest.kt": "6ebf062b4f2df010ac4559a820ea12914b413c97b92d7689348868bd4bd3a435",
     "android/app/src/test/java/app/nitom/mobile/playback/PlaybackPreloadPolicyTest.kt": "26d40e09ffa53d1413a4b45c1f9f90100db7d6acf4e91a62068a9f6532a841d7",
     "android/app/src/test/java/app/nitom/mobile/playback/PlaybackVisualPolicyTest.kt": "18754d53dbc5610cec4d91378e0d51c136c05bc397a5f15131a5654d25f41acf",
-    "android/build.gradle": "4b2148de504e4e70fbdf2d4a7c0c48990dede67efd97bb9d6f25b3fe228a56a9",
+    "android/build.gradle": "5066eb298ce063280215ed62aa48e9eafedcec55dfdaa3b3bd249dcf9f5ae7ad",
     "android/gradle.properties": "a451e0597026e0784aeaa0ee0eecb756a0c654373e7e863802f1cc1b306b688f",
     "android/gradle/wrapper/gradle-wrapper.jar": "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13",
     "android/gradle/wrapper/gradle-wrapper.properties": "40c4ac801fa3d3029cc46957c91216f9fcff52a05a011a0579357bae3dc4c441",
@@ -104,5 +104,5 @@
     "scripts/verify-apk.py": "e96228091e7318133aed6feea8da21ae8e328ca571cc4921226af3f4c0a178af",
     "tools/run.mjs": "1c2ae6799262eec6ec325f16d96fbb503a0ffed9bc51940606f429a56cb9a6ed"
   },
-  "buildToolsRefreshedAt": "2026-12-09T06:02:02.739Z"
+  "buildToolsRefreshedAt": "2026-12-09T06:06:25.026Z"
 }
