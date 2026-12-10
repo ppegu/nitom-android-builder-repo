@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "builtAt": "2026-12-09T05:56:28.568Z",
+  "builtAt": "2026-12-10T02:21:52.998Z",
   "platform": "android",
   "applicationId": "app.nitom.mobile",
   "dev": false,
@@ -76,7 +76,7 @@
     "android/gradlew.bat": "982f1b2979dd2d13505c11e92192ab43eef338242ca61587f86f8d7fbc86f67b",
     "android/prebuilt-root.gradle": "4a23d3a7a1b533b3f025b6c20495bdb32359b950670f876c517bf1ac42d5b493",
     "android/prebuilt.gradle": "f0fde3763b7d6c10de1817c8e820d089323724db49879ccc89460fe484b3e670",
-    "android/prebuilt/assets/index.android.bundle": "5b1acabdb9505d2a45ecf4d1e4fa428290e2e89694d69be5b4522cf32499d433",
+    "android/prebuilt/assets/index.android.bundle": "652d8faa7c8c02e68fe69e4568c309d3a852dfb593e8d0af2dc22b9299ec42f1",
     "android/settings.gradle": "833ef32fb8bd4e54485c3ad5dbf06a5717abcdb6ac42e8552ea8beb09da570a6",
     "native-specs/generated/java/app/nitom/mobile/specs/NativeAppInfoSpec.java": "5e446580ff8d796da7057a82e3f4d5ee248d03002bf8e86c57ed2bd666d90876",
     "native-specs/generated/java/app/nitom/mobile/specs/NativeGoogleSignInSpec.java": "590b8b7ca154a0a0f32be2094225be17d17df163975e7a9c7b079d356b9ea608",
@@ -103,6 +103,5 @@
     "scripts/sign-test-apk.mjs": "b7f64b9bdd1b12bed883eae10bb86d6dbfef0d396163d5ce48a155c753546d26",
     "scripts/verify-apk.py": "e96228091e7318133aed6feea8da21ae8e328ca571cc4921226af3f4c0a178af",
     "tools/run.mjs": "1c2ae6799262eec6ec325f16d96fbb503a0ffed9bc51940606f429a56cb9a6ed"
-  },
-  "buildToolsRefreshedAt": "2026-12-09T06:06:25.026Z"
+  }
 }
