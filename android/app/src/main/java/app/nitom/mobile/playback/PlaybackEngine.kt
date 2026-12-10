@@ -43,6 +43,7 @@ import com.facebook.react.bridge.WritableMap
 import app.nitom.mobile.BuildConfig
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 data class PlaybackSource(
     val id: String, val kind: String, val url: String, val title: String, val artist: String,
@@ -132,6 +133,9 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
   private var errorCode = ""
   private var httpStatus = 0
   private var released = false
+  private val sleepTimer = PlaybackSleepTimer()
+  private var sleepTask: Runnable? = null
+  private var sleepExpiring = false
   private var activePreloadItem: MediaItem? = null
   private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
   private var cellular = isCellularOrUnknown()
@@ -225,11 +229,11 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
       override fun getDuration(): Long = current?.durationMs?.takeIf { it > 0 } ?: super.getDuration()
       override fun getBufferedPosition(): Long = PlaybackVisualPolicy.songPosition(super.getBufferedPosition(),
           videoEnabled && current?.videoSwitchMode == "crossfade", current?.videoOffsetMs ?: 0)
-      override fun play() { this@PlaybackEngine.play() }
+      override fun play() { acknowledgeSleepTimerFromTransport(); this@PlaybackEngine.play() }
       override fun pause() { this@PlaybackEngine.pause() }
       override fun stop() { this@PlaybackEngine.pause() }
       override fun setPlayWhenReady(playWhenReady: Boolean) {
-        if (playWhenReady) this@PlaybackEngine.play() else this@PlaybackEngine.pause()
+        if (playWhenReady) { acknowledgeSleepTimerFromTransport(); this@PlaybackEngine.play() } else this@PlaybackEngine.pause()
       }
       override fun prepare() { if (canControlAttempt()) super.prepare() }
       override fun seekTo(positionMs: Long) { this@PlaybackEngine.seekTo(positionMs) }
@@ -267,6 +271,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     val position = songPosition()
     playbackClock.sample(position, now, player.isPlaying)
     if (current != null && now - checkpointAt >= 5000) captureCheckpoint()
+    updateSleepTimer()
     val source = current
     if (!endedAttempt && source != null && !source.loop && source.durationMs > 0 && position >= source.durationMs) {
       endedAttempt = true
@@ -277,6 +282,92 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
       captureCheckpoint()
     }
     refreshCover()
+  }
+
+  private fun currentAttempt(): String = try {
+    current?.reportingContext?.takeIf { it.isNotEmpty() }?.let { JSONObject(it).optString("attemptId", "") } ?: ""
+  } catch (_: Exception) { "" }
+
+  /** Compose the timer with mute and visual crossfade; neither renderer may restore full gain on its own. */
+  private fun applyPlaybackVolumes() {
+    val now = SystemClock.elapsedRealtime()
+    val pending = transition
+    val (oldGain, nextGain) = if (pending != null && pending.fadeAt != 0L)
+      PlaybackVisualPolicy.gains(now - pending.fadeAt, muted) else (if (muted) 0f else 1f) to 0f
+    val gain = if (sleepExpiring) 0f else sleepTimer.gain(now, songPosition())
+    player.volume = oldGain * gain
+    pending?.player?.volume = nextGain * gain
+  }
+  private fun updateSleepTimer() {
+    if (released || sleepExpiring) return
+    if (sleepTimer.due(SystemClock.elapsedRealtime(), songPosition())) expireSleepTimer()
+    else applyPlaybackVolumes()
+  }
+  private fun expireSleepTimer() {
+    if (sleepExpiring || sleepTimer.mode == "off") return
+    val endOfSong = sleepTimer.mode == "end_of_song"
+    sleepExpiring = true
+    playbackClock.sample(songPosition(), SystemClock.elapsedRealtime(), player.isPlaying)
+    captureCheckpoint()
+    resumeAfterBackground = false
+    cancelTransition()
+    stopCover()
+    player.pause()
+    if (endOfSong) endedAttempt = true
+    // Publish the expiry only after every audible renderer and recovery producer is stopped.
+    sleepTimer.expire()
+    sleepTask?.let(main::removeCallbacks); sleepTask = null
+    sleepExpiring = false
+    applyPlaybackVolumes()
+    applyLoopMode()
+  }
+  private fun scheduleSleepTimer() {
+    sleepTask?.let(main::removeCallbacks); sleepTask = null
+    if (released || sleepTimer.mode == "off") return
+    val revision = sleepTimer.revision
+    lateinit var task: Runnable
+    task = Runnable {
+      if (released || sleepTask !== task || sleepTimer.revision != revision) return@Runnable
+      updateSleepTimer()
+      scheduleSleepTimer()
+    }
+    sleepTask = task
+    main.postDelayed(task, sleepTimer.nextDelayMs(SystemClock.elapsedRealtime(), songPosition()))
+  }
+  private fun applyLoopMode() {
+    val mode = if (current?.loop == true && sleepTimer.mode != "end_of_song") Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    player.repeatMode = mode
+    transition?.player?.repeatMode = mode
+  }
+  fun setSleepTimer(mode: String, durationMs: Double, fadeOut: Boolean) {
+    updateSleepTimer()
+    val source = current
+    val endAttempt = if (source != null && source.kind != "reel") currentAttempt() else ""
+    sleepTimer.configure(mode, durationMs, fadeOut, SystemClock.elapsedRealtime(), System.currentTimeMillis(),
+        endAttempt, source?.durationMs ?: 0, songPosition())
+    applyLoopMode()
+    updateSleepTimer()
+    scheduleSleepTimer()
+  }
+  fun setSleepTimerFade(enabled: Boolean) {
+    updateSleepTimer()
+    sleepTimer.setFadeOut(enabled)
+    updateSleepTimer()
+    scheduleSleepTimer()
+  }
+  fun acknowledgeSleepTimerExpiration(expectedExpiredRevision: Double) {
+    updateSleepTimer()
+    if (!expectedExpiredRevision.isFinite() || expectedExpiredRevision < 0 ||
+        expectedExpiredRevision > 9_007_199_254_740_991.0 || expectedExpiredRevision % 1.0 != 0.0) return
+    // A queued JS intent cannot acknowledge an expiry that happened after that intent.
+    sleepTimer.acknowledgeExpiration(expectedExpiredRevision.toLong())
+    applyPlaybackVolumes()
+  }
+  private fun acknowledgeSleepTimerFromTransport() {
+    updateSleepTimer()
+    // A native transport Play is a new intent after processing any deadline due now.
+    sleepTimer.acknowledgeExpiration(sleepTimer.expiredRevision)
+    applyPlaybackVolumes()
   }
 
   private fun songPosition(): Long = PlaybackVisualPolicy.songPosition(player.currentPosition.coerceAtLeast(0),
@@ -319,6 +410,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     resumeAfterBackground = false
     endedAttempt = false
     current = source
+    sleepTimer.onAttempt(currentAttempt())
     currentCapCapturedOnCellular = cellular
     rules[source.id] = source
     playbackClock.reset(positionMs.coerceAtLeast(0), SystemClock.elapsedRealtime())
@@ -344,12 +436,13 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     val initialPosition = mediaPosition(positionMs.coerceAtLeast(0), videoEnabled)
     if (cachedSource != null) player.setMediaSource(cachedSource, initialPosition)
     else player.setMediaItem(item, initialPosition)
-    player.repeatMode = if (source.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-    player.volume = if (muted) 0f else 1f
+    applyLoopMode()
+    applyPlaybackVolumes()
     applyVideoPolicy()
     player.prepare()
     attachViews()
-    player.playWhenReady = autoplay && (foreground || !videoEnabled)
+    updateSleepTimer()
+    player.playWhenReady = autoplay && !sleepTimer.blocked && (foreground || !videoEnabled)
     // Paused autoplay-disabled items must not start the foreground-service deadline.
     if (player.playWhenReady) startPlaybackService()
     else if (foreground) context.startService(Intent(context, PlaybackService::class.java))
@@ -357,6 +450,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     playbackClock.discontinuity(songPosition(), SystemClock.elapsedRealtime(), player.isPlaying)
     main.removeCallbacks(tick)
     main.post(tick)
+    scheduleSleepTimer()
   }
 
   fun setPreloads(sources: List<PlaybackSource>, requestedLimit: Int) {
@@ -478,9 +572,8 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
           commitTransition(pending); return
         } else if (pending.player.isPlaying && player.isPlaying) {
           if (pending.fadeAt == 0L) pending.fadeAt = now
-          val (oldGain, newGain) = PlaybackVisualPolicy.gains(now - pending.fadeAt, muted)
-          player.volume = oldGain
-          pending.player.volume = newGain
+          updateSleepTimer()
+          if (transition !== pending || sleepTimer.blocked) return
           if (now - pending.fadeAt >= PlaybackVisualPolicy.CROSSFADE_MS) {
             commitTransition(pending); return
           }
@@ -501,7 +594,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     stopCover()
     val target = auxiliaryPlayer()
     applyVideoPolicy(target, enabled)
-    target.repeatMode = if (source.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    target.repeatMode = if (source.loop && sleepTimer.mode != "end_of_song") Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     val pending = VideoTransition(target, enabled, generation, SystemClock.elapsedRealtime())
     pending.listener = object : Player.Listener {
       override fun onPlayerError(error: PlaybackException) {
@@ -534,7 +627,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     player.setAudioAttributes(audioAttributes(), true)
     player.setHandleAudioBecomingNoisy(true)
     player.addListener(this)
-    player.volume = if (muted) 0f else 1f
+    applyPlaybackVolumes()
     playbackClock.discontinuity(songPosition(), SystemClock.elapsedRealtime(), player.isPlaying)
     sessionPlayerChanged?.invoke()
     attachViews()
@@ -566,7 +659,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     pending.player.volume = 0f
     pending.player.stop()
     pending.player.release()
-    player.volume = if (muted) 0f else 1f
+    applyPlaybackVolumes()
     refreshPreloads()
   }
   private fun startPlaybackService() {
@@ -575,9 +668,11 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     // An external foreground-service deadline can otherwise outlive a fast initial HTTP failure.
     if (foreground) context.startService(intent) else ContextCompat.startForegroundService(context, intent)
   }
-  private fun canControlAttempt(): Boolean = !endedAttempt &&
+  private fun canControlAttempt(allowExpired: Boolean = false): Boolean = !sleepExpiring &&
+      (allowExpired || !sleepTimer.blocked) && !endedAttempt &&
       (player.playbackState != Player.STATE_ENDED || current?.loop == true)
   fun play() {
+    updateSleepTimer()
     if (current != null && canControlAttempt() && errorCode.isEmpty() && player.playbackState != Player.STATE_IDLE &&
         (foreground || !videoEnabled)) {
       if (player.playbackState == Player.STATE_ENDED) seekTo(0)
@@ -589,7 +684,8 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     resumeAfterBackground = false; account(); captureCheckpoint(); cancelTransition(); player.pause(); stopCover()
   }
   fun seekTo(position: Long) {
-    if (!canControlAttempt()) return
+    updateSleepTimer()
+    if (!canControlAttempt(allowExpired = true)) return
     account(); cancelTransition()
     val clamped = current?.durationMs?.takeIf { it > 0 }?.let { minOf(position.coerceAtLeast(0), it) } ?: position.coerceAtLeast(0)
     if (videoEnabled && current?.videoSwitchMode == "crossfade" && clamped + (current?.videoOffsetMs ?: 0) < 0) {
@@ -605,11 +701,12 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
       attachViews()
     } else player.seekTo(mediaPosition(clamped, videoEnabled))
     playbackClock.discontinuity(songPosition(), SystemClock.elapsedRealtime(), player.isPlaying)
+    updateSleepTimer()
+    scheduleSleepTimer()
   }
   fun setMuted(value: Boolean) {
     muted = value
-    if (transition?.fadeAt == 0L || transition == null) player.volume = if (value) 0f else 1f
-    if (value) transition?.player?.volume = 0f
+    updateSleepTimer()
   }
   fun setVideoEnabled(enabled: Boolean) {
     val source = current ?: return
@@ -668,6 +765,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
       current == null -> "idle"
       transition != null && !endedAttempt && player.playbackState == Player.STATE_ENDED -> "buffering"
       endedAttempt || player.playbackState == Player.STATE_ENDED -> "ended"
+      sleepTimer.blocked -> "paused"
       player.playbackState == Player.STATE_BUFFERING -> if (startupMs < 0) "loading" else "buffering"
       player.isPlaying -> "playing"
       player.playbackState == Player.STATE_READY -> "paused"
@@ -686,25 +784,34 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
       putBoolean("transitioning", transition != null)
       putBoolean("coverVisible", coverVisible)
       putString("videoErrorCode", videoErrorCode)
+      putString("sleepMode", sleepTimer.mode)
+      putDouble("sleepRemainingMs", sleepTimer.remainingMs(SystemClock.elapsedRealtime(), songPosition()).toDouble())
+      putDouble("sleepDeadlineEpochMs", sleepTimer.deadlineEpochMs.toDouble())
+      putDouble("sleepDurationMs", sleepTimer.durationMs.toDouble())
+      putBoolean("sleepFadeOut", sleepTimer.fadeOut)
+      putBoolean("sleepExpired", sleepTimer.blocked)
+      putDouble("sleepExpiredRevision", sleepTimer.expiredRevision.toDouble())
     }
   }
 
   override fun onIsPlayingChanged(isPlaying: Boolean) {
     account()
     // Defense in depth for focus/platform changes outside the gated sessionPlayer transport wrapper.
-    if (isPlaying && (endedAttempt || (!foreground && videoEnabled))) player.pause()
+    if (isPlaying && (sleepExpiring || sleepTimer.blocked || endedAttempt || (!foreground && videoEnabled))) player.pause()
     if (!isPlaying && transition != null && player.playbackState != Player.STATE_ENDED) failTransition("video_switch_interrupted")
     if (!isPlaying) captureCheckpoint()
   }
   override fun onPlaybackStateChanged(state: Int) {
     account()
-    if (state == Player.STATE_ENDED && player.playbackState == Player.STATE_ENDED && current?.loop == false) {
+    if (state == Player.STATE_ENDED && player.playbackState == Player.STATE_ENDED &&
+        (current?.loop == false || sleepTimer.endsAttempt(currentAttempt()))) {
       val source = current
       if (videoEnabled && source?.videoSwitchMode == "crossfade" && source.durationMs > 0 &&
           songPosition() + 250 < source.durationMs && source.audioOnlyUrl.isNotEmpty()) {
         if (transition == null) beginTransition(false)
         return
       }
+      if (sleepTimer.endsAttempt(currentAttempt())) expireSleepTimer()
       endedAttempt = true
       resumeAfterBackground = false
       cancelTransition()
@@ -750,6 +857,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
     resumeAfterBackground = false
     cancelTransition(); stopCover()
     account(); pause(); player.stop(); player.clearMediaItems()
+    sleepTimer.clear(); sleepTask?.let(main::removeCallbacks); sleepTask = null
     prepared.values.forEach { preloads.remove(it.second) }; prepared.clear()
     requestedPreloads = emptyList(); requestedPreloadLimit = 0
     activePreloadItem?.let { preloads.remove(it) }; activePreloadItem = null
@@ -761,6 +869,7 @@ class PlaybackEngine private constructor(private val context: Context) : Player.
   fun release() {
     if (released) return
     account(); captureCheckpoint(); released = true
+    sleepTimer.clear(); sleepTask?.let(main::removeCallbacks); sleepTask = null
     cancelTransition(); stopCover()
     resumeAfterBackground = false
     if (networkCallbackRegistered) {

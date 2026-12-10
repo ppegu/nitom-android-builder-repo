@@ -78,7 +78,7 @@ function main() {
     if (!/failures="0"/.test(xml) || !/errors="0"/.test(xml)) throw new Error('Native unit test failure');
     count += Number(xml.match(/\btests="(\d+)"/)?.[1] || 0);
   }
-  if (count < 15) throw new Error(`Expected at least 15 native tests, found ${count}`);
+  if (count < 30) throw new Error(`Expected at least 30 native tests, found ${count}`);
   const apkDir = path.join(ANDROID, 'app/build/outputs/apk/release');
   const metadata = JSON.parse(fs.readFileSync(path.join(apkDir, 'output-metadata.json'), 'utf8'));
   if (metadata.applicationId !== APPLICATION_ID || metadata.variantName !== 'release' || metadata.elements.length !== 1)

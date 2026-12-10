@@ -68,6 +68,18 @@ public abstract class NativePlaybackSpec extends ReactContextBaseJavaModule impl
 
   @ReactMethod
   @DoNotStrip
+  public abstract void setSleepTimer(String mode, double durationMs, boolean fadeOut, Promise promise);
+
+  @ReactMethod
+  @DoNotStrip
+  public abstract void setSleepTimerFade(boolean enabled, Promise promise);
+
+  @ReactMethod
+  @DoNotStrip
+  public abstract void acknowledgeSleepTimerExpiration(double expectedExpiredRevision, Promise promise);
+
+  @ReactMethod
+  @DoNotStrip
   public abstract void getSnapshot(Promise promise);
 
   @ReactMethod

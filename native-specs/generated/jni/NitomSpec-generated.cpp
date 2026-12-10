@@ -100,6 +100,21 @@ static facebook::jsi::Value __hostFunction_NativePlaybackSpecJSI_setForeground(f
   return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, PromiseKind, "setForeground", "(ZLcom/facebook/react/bridge/Promise;)V", args, count, cachedMethodId);
 }
 
+static facebook::jsi::Value __hostFunction_NativePlaybackSpecJSI_setSleepTimer(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+  static jmethodID cachedMethodId = nullptr;
+  return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, PromiseKind, "setSleepTimer", "(Ljava/lang/String;DZLcom/facebook/react/bridge/Promise;)V", args, count, cachedMethodId);
+}
+
+static facebook::jsi::Value __hostFunction_NativePlaybackSpecJSI_setSleepTimerFade(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+  static jmethodID cachedMethodId = nullptr;
+  return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, PromiseKind, "setSleepTimerFade", "(ZLcom/facebook/react/bridge/Promise;)V", args, count, cachedMethodId);
+}
+
+static facebook::jsi::Value __hostFunction_NativePlaybackSpecJSI_acknowledgeSleepTimerExpiration(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+  static jmethodID cachedMethodId = nullptr;
+  return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, PromiseKind, "acknowledgeSleepTimerExpiration", "(DLcom/facebook/react/bridge/Promise;)V", args, count, cachedMethodId);
+}
+
 static facebook::jsi::Value __hostFunction_NativePlaybackSpecJSI_getSnapshot(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
   static jmethodID cachedMethodId = nullptr;
   return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, PromiseKind, "getSnapshot", "(Lcom/facebook/react/bridge/Promise;)V", args, count, cachedMethodId);
@@ -130,6 +145,9 @@ NativePlaybackSpecJSI::NativePlaybackSpecJSI(const JavaTurboModule::InitParams &
   methodMap_["setMuted"] = MethodMetadata {1, __hostFunction_NativePlaybackSpecJSI_setMuted};
   methodMap_["setVideoEnabled"] = MethodMetadata {1, __hostFunction_NativePlaybackSpecJSI_setVideoEnabled};
   methodMap_["setForeground"] = MethodMetadata {1, __hostFunction_NativePlaybackSpecJSI_setForeground};
+  methodMap_["setSleepTimer"] = MethodMetadata {3, __hostFunction_NativePlaybackSpecJSI_setSleepTimer};
+  methodMap_["setSleepTimerFade"] = MethodMetadata {1, __hostFunction_NativePlaybackSpecJSI_setSleepTimerFade};
+  methodMap_["acknowledgeSleepTimerExpiration"] = MethodMetadata {1, __hostFunction_NativePlaybackSpecJSI_acknowledgeSleepTimerExpiration};
   methodMap_["getSnapshot"] = MethodMetadata {0, __hostFunction_NativePlaybackSpecJSI_getSnapshot};
   methodMap_["release"] = MethodMetadata {0, __hostFunction_NativePlaybackSpecJSI_release};
   methodMap_["getRecoveryCheckpoint"] = MethodMetadata {0, __hostFunction_NativePlaybackSpecJSI_getRecoveryCheckpoint};

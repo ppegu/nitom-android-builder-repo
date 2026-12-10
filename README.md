@@ -32,5 +32,8 @@ their exported version declarations. Gradle project parallelism is disabled, Gra
 and Ninja compile/link pools are capped at two/one. Hosted images and upstream repositories can still change.
 
 Build results, hashes, package, public configuration, native-test counts, signing certificate and APK inspection
-are written to `build-info.json` and `apk-verification.json`. A passing cloud run and device acceptance are
-pending until linked evidence is available in Actions; no successful Android Release artifact is claimed yet.
+are written to `build-info.json` and `apk-verification.json`. The
+[collection baseline](https://github.com/ppegu/nitom-android-builder-repo/actions/runs/48501864028) passed 15 native
+tests and produced an inspected, test-signed Release APK. Subsequent source changes require their own successful
+run and artifact verification. The current inputs add native sleep-timer tests; the build requires at least 30
+native tests. Physical-device acceptance remains pending.

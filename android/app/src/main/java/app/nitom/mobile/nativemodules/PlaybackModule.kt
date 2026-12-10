@@ -45,6 +45,12 @@ class PlaybackModule(private val context: ReactApplicationContext) : NativePlayb
   override fun setMuted(muted: Boolean, promise: Promise) = command(promise) { it.setMuted(muted) }
   override fun setVideoEnabled(enabled: Boolean, promise: Promise) = command(promise) { it.setVideoEnabled(enabled) }
   override fun setForeground(foreground: Boolean, promise: Promise) = command(promise) { it.setForeground(foreground) }
+  override fun setSleepTimer(mode: String, durationMs: Double, fadeOut: Boolean, promise: Promise) = command(promise) {
+    it.setSleepTimer(mode, durationMs, fadeOut)
+  }
+  override fun setSleepTimerFade(enabled: Boolean, promise: Promise) = command(promise) { it.setSleepTimerFade(enabled) }
+  override fun acknowledgeSleepTimerExpiration(expectedExpiredRevision: Double, promise: Promise) =
+      command(promise) { it.acknowledgeSleepTimerExpiration(expectedExpiredRevision) }
   override fun getSnapshot(promise: Promise) {
     main.post { try { promise.resolve(PlaybackEngine.get(context).snapshot()) } catch (_: Exception) { promise.reject("playback_state_failed", "Player state is unavailable") } }
   }
